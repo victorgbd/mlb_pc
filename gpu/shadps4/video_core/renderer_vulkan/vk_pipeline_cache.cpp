@@ -400,7 +400,10 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
     std::vector<char> initial_data;
     if (EmulatorSettings.IsPipelineCacheEnabled()) {
         auto& db = Storage::DataBase::Instance();
-        db.SetDeviceTag(fmt::format("{:04x}-{:04x}", instance.GetVendorID(), instance.GetDeviceID()));
+        // Shaders built without per-vertex attributes differ: keep them apart.
+        db.SetDeviceTag(fmt::format("{:04x}-{:04x}{}", instance.GetVendorID(),
+                                    instance.GetDeviceID(),
+                                    instance.IsPerVertexAttrsDisabled() ? "-nopv" : ""));
         db.Open();
         // Not warm until StartWarmUp has run and finished: nothing may select pipelines before.
         warm_done.store(false, std::memory_order_release);

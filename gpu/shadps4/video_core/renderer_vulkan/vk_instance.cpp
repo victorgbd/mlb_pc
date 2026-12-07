@@ -323,11 +323,20 @@ bool Instance::CreateDevice() {
         LOG_INFO(Render_Vulkan, "- primitiveTopologyPatchListRestart: {}",
                  list_restart_features.primitiveTopologyPatchListRestart);
     }
-    amd_shader_explicit_vertex_parameter =
-        add_extension(VK_AMD_SHADER_EXPLICIT_VERTEX_PARAMETER_EXTENSION_NAME);
-    if (!amd_shader_explicit_vertex_parameter) {
-        fragment_shader_barycentric =
-            add_extension(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME);
+    // bbport: BB_PER_VERTEX_ATTRS=0 leaves out per-vertex attribute access (AMD explicit vertex
+    // parameter, KHR barycentrics): it runs the shader paths of GPUs without them (NVIDIA
+    // Pascal) on any GPU, and takes the AMD-only interpolation path out of an AMD diagnosis.
+    const char* per_vertex_env = std::getenv("BB_PER_VERTEX_ATTRS");
+    per_vertex_attrs_disabled = per_vertex_env && per_vertex_env[0] == '0';
+    if (!per_vertex_attrs_disabled) {
+        amd_shader_explicit_vertex_parameter =
+            add_extension(VK_AMD_SHADER_EXPLICIT_VERTEX_PARAMETER_EXTENSION_NAME);
+        if (!amd_shader_explicit_vertex_parameter) {
+            fragment_shader_barycentric =
+                add_extension(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME);
+        }
+    } else {
+        std::printf("GPU: per-vertex attribute access off (BB_PER_VERTEX_ATTRS=0)\n");
     }
     provoking_vertex = add_extension(VK_EXT_PROVOKING_VERTEX_EXTENSION_NAME);
     shader_stencil_export = add_extension(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
