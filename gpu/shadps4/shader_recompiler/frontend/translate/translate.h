@@ -400,6 +400,9 @@ private:
     u32 next_vgpr_num;
     std::unordered_map<u32, IR::VectorReg> vgpr_map;
     std::array<IR::Attribute, MaxInterpVgpr> vgpr_to_interp{};
+    // bbport: attributes read with V_INTERP_MOV_F32 P10/P20 on a GPU without per-vertex
+    // attribute access (see V_INTERP_MOV_F32); their P0 reads stay interpolated.
+    u64 interp_delta_fallback_attrs{};
     std::optional<FetchShaderData> fetch_data{};
     bool opcode_missing = false;
     u32 pc{};

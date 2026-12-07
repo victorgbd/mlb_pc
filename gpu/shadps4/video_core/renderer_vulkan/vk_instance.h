@@ -200,6 +200,11 @@ public:
         return fragment_shader_barycentric;
     }
 
+    /// bbport: true when BB_PER_VERTEX_ATTRS=0 turned per-vertex attribute access off.
+    bool IsPerVertexAttrsDisabled() const {
+        return per_vertex_attrs_disabled;
+    }
+
     /// Returns true when VK_AMD_shader_explicit_vertex_parameter is supported.
     bool IsAmdShaderExplicitVertexParameterSupported() const {
         return amd_shader_explicit_vertex_parameter;
@@ -586,6 +591,7 @@ private:
     u32 queue_family_index{0};
     bool custom_border_color{};
     bool fragment_shader_barycentric{};
+    bool per_vertex_attrs_disabled{};
     bool amd_shader_explicit_vertex_parameter{};
     bool depth_clip_control{};
     bool depth_clip_enable{};

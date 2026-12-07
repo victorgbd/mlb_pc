@@ -265,6 +265,25 @@ them.
 - `BB_AUDIO3D_OBJECTS=0`: objects dropped as before. `BB_AUDIO_TRACE=1` also sums what the objects
   carry every 5 seconds.
 
+## GPUs without per-vertex attributes (GTX 10xx, issues #7 and #9)
+
+On NVIDIA Pascal (no `VK_KHR_fragment_shader_barycentric`, no AMD explicit vertex parameter) the
+game stopped as a match started (`V_INTERP_MOV_F32: Assertion Failed!`, then `STOP: GPU library
+assertion failed`, just after `ATT_SCREEN: Lineup intro.`). About a dozen pixel shaders of the
+stadium (ground, walls, signs: 44dc3c31, 83c2cece, 3ee893e5, ...) interpolate an attribute by hand
+inside a branch: `v_interp_mov` P0, P10, P20 and `P0 + P10 * I + P20 * J` with the I/J VGPRs.
+
+- `vector_interpolation.cpp`: without per-vertex access, P10/P20 are 0 and P0 is the attribute
+  interpolated by the hardware (smooth, unless the attribute is flat), so the hand-made result is
+  the interpolated value. The log names each shader once: `Shader: ps ... reads attribute N
+  differences ... approximated`.
+- `translate.cpp`: the I/J VGPRs were left unset on such GPUs. `0 * I` with an undefined I was NaN:
+  ground, walls and signs black. They are 0 now (1/W of the pull model is FragCoord.w).
+- `BB_PER_VERTEX_ATTRS=0` turns per-vertex access off on any GPU (shader cache tag `-nopv`). It
+  reproduces Pascal on the GTX 1650 (match played, picture as with barycentrics), and on AMD it
+  takes the explicit vertex parameter path (`InterpolateAtVertexAMD`, AMD only) out of the black
+  flicker on ground and walls (issues #3, #5, #6) as a test.
+
 ## Known gaps
 
 - `sceKernelGetModuleInfoForUnwind`: module tables are not given to the guest, so a C++

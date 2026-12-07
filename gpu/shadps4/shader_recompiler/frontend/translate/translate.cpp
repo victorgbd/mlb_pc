@@ -175,6 +175,16 @@ void Translator::EmitPrologue(IR::Block* first_block) {
                 if (profile.supports_amd_shader_explicit_vertex_parameter ||
                     profile.supports_fragment_shader_barycentric) {
                     ir.SetVectorReg(IR::VectorReg(vreg), ir.GetAttribute(attrib, comp));
+                } else if (attrib == IR::Attribute::BaryCoordPullModel && comp == 2) {
+                    // bbport: 1/W is FragCoord.w.
+                    ir.SetVectorReg(IR::VectorReg(vreg),
+                                    ir.GetAttribute(IR::Attribute::FragCoord, 3));
+                } else {
+                    // bbport: no barycentrics on this GPU (NVIDIA Pascal). Shaders that
+                    // interpolate by hand (P0 + P10 * I + P20 * J, V_INTERP_MOV_F32) get the
+                    // interpolated value as P0 and zero differences; I and J must be finite or
+                    // 0 * I is NaN (black ground and walls). Left unset they were undefined.
+                    ir.SetVectorReg(IR::VectorReg(vreg), ir.Imm32(0.0f));
                 }
             });
         const auto addr_flags = runtime_info.hw.fs.addr_flags;
